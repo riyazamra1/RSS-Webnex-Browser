@@ -1,0 +1,194 @@
+{
+  "entities": {
+    "UserPreferences": {
+      "title": "UserPreferences",
+      "description": "Synced browser settings, privacy configuration, and encrypted vault verifier for a single user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "theme": { "type": "string", "enum": ["system", "light", "dark"] },
+        "searchEngine": { "type": "string", "enum": ["duckduckgo", "google", "brave", "startpage", "ecosia", "wikipedia", "custom"] },
+        "customSearchUrl": { "type": "string", "maxLength": 300 },
+        "adBlockEnabled": { "type": "boolean" },
+        "adBlockLevel": { "type": "string", "enum": ["off", "standard", "strict"] },
+        "trackerBlockEnabled": { "type": "boolean" },
+        "httpsOnly": { "type": "boolean" },
+        "vpnEnabled": { "type": "boolean" },
+        "vpnRegion": { "type": "string", "maxLength": 64 },
+        "vpnProtocol": { "type": "string", "enum": ["wireguard", "openvpn"] },
+        "vpnKillSwitch": { "type": "boolean" },
+        "dohEnabled": { "type": "boolean" },
+        "vpnSplitTunnel": { "type": "string", "maxLength": 600 },
+        "searchBarPosition": { "type": "string", "enum": ["bottom", "top"] },
+        "homeUrl": { "type": "string", "maxLength": 512 },
+        "pageZoom": { "type": "number" },
+        "mobileView": { "type": "boolean" },
+        "forceDarkWeb": { "type": "boolean" },
+        "javaScriptEnabled": { "type": "boolean" },
+        "flashEmulatorEnabled": { "type": "boolean" },
+        "imageViewEnabled": { "type": "boolean" },
+        "stripTrackingParams": { "type": "boolean" },
+        "popupGuardEnabled": { "type": "boolean" },
+        "searchSuggestionsEnabled": { "type": "boolean" },
+        "translateTargetLang": { "type": "string", "maxLength": 12 },
+        "gesturesEnabled": { "type": "boolean" },
+        "pullToRefresh": { "type": "boolean" },
+        "swipeAddressBarTabs": { "type": "boolean" },
+        "edgeBackForward": { "type": "boolean" },
+        "readerFont": { "type": "string", "enum": ["sans", "serif"] },
+        "readerFontSize": { "type": "number" },
+        "readerTheme": { "type": "string", "enum": ["auto", "light", "sepia", "dark"] },
+        "blockedAdsCount": { "type": "number" },
+        "blockedTrackersCount": { "type": "number" },
+        "vaultSalt": { "type": "string", "maxLength": 128 },
+        "vaultVerifier": { "type": "string", "maxLength": 512 },
+        "vaultVerifierIv": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "theme", "searchEngine", "adBlockEnabled", "createdAt", "updatedAt"]
+    },
+    "Bookmark": {
+      "title": "Bookmark",
+      "description": "A synced browser bookmark or favorite saved by the user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "url": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "folder": { "type": "string", "maxLength": 64 },
+        "isFavorite": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "url", "folder", "createdAt", "updatedAt"]
+    },
+    "Shortcut": {
+      "title": "Shortcut",
+      "description": "A home screen quick-launch shortcut pinned on the new tab page.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 60 },
+        "url": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "accent": { "type": "string", "maxLength": 24 },
+        "sortOrder": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "url", "accent", "sortOrder", "createdAt", "updatedAt"]
+    },
+    "ReadingArticle": {
+      "title": "ReadingArticle",
+      "description": "An article saved for offline reading with extracted clean text.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "url": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "siteName": { "type": "string", "maxLength": 80 },
+        "excerpt": { "type": "string", "maxLength": 500 },
+        "content": { "type": "string", "maxLength": 60000 },
+        "readMinutes": { "type": "number" },
+        "isRead": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "url", "siteName", "excerpt", "content", "readMinutes", "isRead", "createdAt", "updatedAt"]
+    },
+    "RssFeed": {
+      "title": "RssFeed",
+      "description": "An RSS or Atom feed subscription.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "url": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "category": { "type": "string", "maxLength": 48 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "url", "category", "createdAt", "updatedAt"]
+    },
+    "DownloadItem": {
+      "title": "DownloadItem",
+      "description": "Metadata for a file downloaded via the built-in download manager.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "fileName": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "url": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "category": { "type": "string", "enum": ["documents", "media", "archives", "other"] },
+        "sizeBytes": { "type": "number" },
+        "mimeType": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["completed", "failed", "paused"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "fileName", "url", "category", "sizeBytes", "mimeType", "status", "createdAt", "updatedAt"]
+    },
+    "VaultCredential": {
+      "title": "VaultCredential",
+      "description": "A login credential whose password is AES-GCM encrypted client-side before persistence.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "siteName": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "domain": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "username": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "encryptedPassword": { "type": "string", "minLength": 1, "maxLength": 2048 },
+        "iv": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "notes": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "siteName", "domain", "username", "encryptedPassword", "iv", "notes", "createdAt", "updatedAt"]
+    },
+    "HistoryEntry": {
+      "title": "HistoryEntry",
+      "description": "Non-incognito browsing history item.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "url": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "visitedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "url", "visitedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/preferences/{prefId}": {
+      "schema": { "$ref": "UserPreferences" },
+      "description": "Per-user synced browser preferences and encrypted vault verifier."
+    },
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": { "$ref": "Bookmark" },
+      "description": "Per-user synced bookmarks."
+    },
+    "/users/{userId}/shortcuts/{shortcutId}": {
+      "schema": { "$ref": "Shortcut" },
+      "description": "Per-user home screen quick shortcuts."
+    },
+    "/users/{userId}/readingList/{articleId}": {
+      "schema": { "$ref": "ReadingArticle" },
+      "description": "Per-user offline reading list articles."
+    },
+    "/users/{userId}/rssFeeds/{feedId}": {
+      "schema": { "$ref": "RssFeed" },
+      "description": "Per-user RSS/Atom feed subscriptions."
+    },
+    "/users/{userId}/downloads/{downloadId}": {
+      "schema": { "$ref": "DownloadItem" },
+      "description": "Per-user download manager records."
+    },
+    "/users/{userId}/vault/{credentialId}": {
+      "schema": { "$ref": "VaultCredential" },
+      "description": "Per-user AES-GCM encrypted password vault credentials."
+    },
+    "/users/{userId}/history/{entryId}": {
+      "schema": { "$ref": "HistoryEntry" },
+      "description": "Per-user non-incognito browsing history."
+    }
+  }
+}

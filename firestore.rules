@@ -1,0 +1,359 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn() &&
+        request.auth.uid == userId &&
+        request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isOptionalBoundedString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isValidTimestamp(val) {
+      return val is timestamp;
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidPreferences(data, userId) {
+      return data.keys().hasAll(['ownerId', 'theme', 'searchEngine', 'adBlockEnabled', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly([
+          'ownerId', 'theme', 'searchEngine', 'customSearchUrl',
+          'adBlockEnabled', 'adBlockLevel', 'trackerBlockEnabled', 'httpsOnly',
+          'vpnEnabled', 'vpnRegion', 'vpnProtocol', 'vpnKillSwitch', 'dohEnabled', 'vpnSplitTunnel',
+          'searchBarPosition', 'homeUrl', 'pageZoom', 'mobileView', 'forceDarkWeb',
+          'javaScriptEnabled', 'flashEmulatorEnabled', 'imageViewEnabled',
+          'stripTrackingParams', 'popupGuardEnabled', 'searchSuggestionsEnabled', 'translateTargetLang',
+          'gesturesEnabled', 'pullToRefresh', 'swipeAddressBarTabs', 'edgeBackForward',
+          'readerFont', 'readerFontSize', 'readerTheme',
+          'blockedAdsCount', 'blockedTrackersCount',
+          'vaultSalt', 'vaultVerifier', 'vaultVerifierIv',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.ownerId == userId &&
+        data.ownerId is string && isValidId(data.ownerId) &&
+        data.theme in ['system', 'light', 'dark'] &&
+        data.searchEngine in ['duckduckgo', 'google', 'brave', 'startpage', 'ecosia', 'wikipedia', 'custom'] &&
+        isOptionalBoundedString(data, 'customSearchUrl', 300) &&
+        data.adBlockEnabled is bool &&
+        (!('adBlockLevel' in data) || data.adBlockLevel in ['off', 'standard', 'strict']) &&
+        (!('trackerBlockEnabled' in data) || data.trackerBlockEnabled is bool) &&
+        (!('httpsOnly' in data) || data.httpsOnly is bool) &&
+        (!('vpnEnabled' in data) || data.vpnEnabled is bool) &&
+        isOptionalBoundedString(data, 'vpnRegion', 64) &&
+        (!('vpnProtocol' in data) || data.vpnProtocol in ['wireguard', 'openvpn']) &&
+        (!('vpnKillSwitch' in data) || data.vpnKillSwitch is bool) &&
+        (!('dohEnabled' in data) || data.dohEnabled is bool) &&
+        isOptionalBoundedString(data, 'vpnSplitTunnel', 600) &&
+        (!('searchBarPosition' in data) || data.searchBarPosition in ['bottom', 'top']) &&
+        isOptionalBoundedString(data, 'homeUrl', 512) &&
+        (!('pageZoom' in data) || (data.pageZoom is number && data.pageZoom >= 50 && data.pageZoom <= 200)) &&
+        (!('mobileView' in data) || data.mobileView is bool) &&
+        (!('forceDarkWeb' in data) || data.forceDarkWeb is bool) &&
+        (!('javaScriptEnabled' in data) || data.javaScriptEnabled is bool) &&
+        (!('flashEmulatorEnabled' in data) || data.flashEmulatorEnabled is bool) &&
+        (!('imageViewEnabled' in data) || data.imageViewEnabled is bool) &&
+        (!('stripTrackingParams' in data) || data.stripTrackingParams is bool) &&
+        (!('popupGuardEnabled' in data) || data.popupGuardEnabled is bool) &&
+        (!('searchSuggestionsEnabled' in data) || data.searchSuggestionsEnabled is bool) &&
+        isOptionalBoundedString(data, 'translateTargetLang', 12) &&
+        (!('gesturesEnabled' in data) || data.gesturesEnabled is bool) &&
+        (!('pullToRefresh' in data) || data.pullToRefresh is bool) &&
+        (!('swipeAddressBarTabs' in data) || data.swipeAddressBarTabs is bool) &&
+        (!('edgeBackForward' in data) || data.edgeBackForward is bool) &&
+        (!('readerFont' in data) || data.readerFont in ['sans', 'serif']) &&
+        (!('readerFontSize' in data) || (data.readerFontSize is number && data.readerFontSize >= 12 && data.readerFontSize <= 28)) &&
+        (!('readerTheme' in data) || data.readerTheme in ['auto', 'light', 'sepia', 'dark']) &&
+        (!('blockedAdsCount' in data) || (data.blockedAdsCount is number && data.blockedAdsCount >= 0 && data.blockedAdsCount <= 100000000)) &&
+        (!('blockedTrackersCount' in data) || (data.blockedTrackersCount is number && data.blockedTrackersCount >= 0 && data.blockedTrackersCount <= 100000000)) &&
+        isOptionalBoundedString(data, 'vaultSalt', 128) &&
+        isOptionalBoundedString(data, 'vaultVerifier', 512) &&
+        isOptionalBoundedString(data, 'vaultVerifierIv', 128) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBookmark(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'url', 'folder', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'title', 'url', 'folder', 'isFavorite', 'createdAt', 'updatedAt']) &&
+        data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        isBoundedString(data.title, 1, 160) &&
+        isBoundedString(data.url, 1, 1024) &&
+        isBoundedString(data.folder, 0, 64) &&
+        (!('isFavorite' in data) || data.isFavorite is bool) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidShortcut(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'url', 'accent', 'sortOrder', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'title', 'url', 'accent', 'sortOrder', 'createdAt', 'updatedAt']) &&
+        data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        isBoundedString(data.title, 1, 60) &&
+        isBoundedString(data.url, 1, 1024) &&
+        isBoundedString(data.accent, 1, 24) &&
+        data.sortOrder is number && data.sortOrder >= 0 && data.sortOrder <= 1000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidReadingArticle(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'url', 'siteName', 'excerpt', 'content', 'readMinutes', 'isRead', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'title', 'url', 'siteName', 'excerpt', 'content', 'readMinutes', 'isRead', 'createdAt', 'updatedAt']) &&
+        data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        isBoundedString(data.title, 1, 200) &&
+        isBoundedString(data.url, 1, 1024) &&
+        isBoundedString(data.siteName, 0, 80) &&
+        isBoundedString(data.excerpt, 0, 500) &&
+        isBoundedString(data.content, 0, 60000) &&
+        data.readMinutes is number && data.readMinutes >= 1 && data.readMinutes <= 600 &&
+        data.isRead is bool &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidRssFeed(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'url', 'category', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'title', 'url', 'category', 'createdAt', 'updatedAt']) &&
+        data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        isBoundedString(data.title, 1, 120) &&
+        isBoundedString(data.url, 1, 1024) &&
+        isBoundedString(data.category, 0, 48) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidDownloadItem(data, userId) {
+      return data.keys().hasAll(['ownerId', 'fileName', 'url', 'category', 'sizeBytes', 'mimeType', 'status', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'fileName', 'url', 'category', 'sizeBytes', 'mimeType', 'status', 'createdAt', 'updatedAt']) &&
+        data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        isBoundedString(data.fileName, 1, 180) &&
+        isBoundedString(data.url, 1, 1024) &&
+        data.category in ['documents', 'media', 'archives', 'other'] &&
+        data.sizeBytes is number && data.sizeBytes >= 0 && data.sizeBytes <= 107374182400 &&
+        isBoundedString(data.mimeType, 0, 120) &&
+        data.status in ['completed', 'failed', 'paused'] &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidVaultCredential(data, userId) {
+      return data.keys().hasAll(['ownerId', 'siteName', 'domain', 'username', 'encryptedPassword', 'iv', 'notes', 'createdAt', 'updatedAt']) &&
+        data.keys().hasOnly(['ownerId', 'siteName', 'domain', 'username', 'encryptedPassword', 'iv', 'notes', 'createdAt', 'updatedAt']) &&
+        data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        isBoundedString(data.siteName, 1, 120) &&
+        isBoundedString(data.domain, 1, 255) &&
+        isBoundedString(data.username, 1, 255) &&
+        isBoundedString(data.encryptedPassword, 1, 2048) &&
+        isBoundedString(data.iv, 1, 128) &&
+        isBoundedString(data.notes, 0, 500) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidHistoryEntry(data, userId) {
+      return data.keys().hasAll(['ownerId', 'title', 'url', 'visitedAt']) &&
+        data.keys().hasOnly(['ownerId', 'title', 'url', 'visitedAt']) &&
+        data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        isBoundedString(data.title, 1, 200) &&
+        isBoundedString(data.url, 1, 1024) &&
+        isValidTimestamp(data.visitedAt);
+    }
+
+    // --- Collection Rules ---
+    match /users/{userId} {
+      match /preferences/{prefId} {
+        allow get: if isOwner(userId) && isValidId(prefId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(prefId) &&
+          isValidPreferences(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(prefId) &&
+          isValidPreferences(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'theme', 'searchEngine', 'customSearchUrl',
+            'adBlockEnabled', 'adBlockLevel', 'trackerBlockEnabled', 'httpsOnly',
+            'vpnEnabled', 'vpnRegion', 'vpnProtocol', 'vpnKillSwitch', 'dohEnabled', 'vpnSplitTunnel',
+            'searchBarPosition', 'homeUrl', 'pageZoom', 'mobileView', 'forceDarkWeb',
+            'javaScriptEnabled', 'flashEmulatorEnabled', 'imageViewEnabled',
+            'stripTrackingParams', 'popupGuardEnabled', 'searchSuggestionsEnabled', 'translateTargetLang',
+            'gesturesEnabled', 'pullToRefresh', 'swipeAddressBarTabs', 'edgeBackForward',
+            'readerFont', 'readerFontSize', 'readerTheme',
+            'blockedAdsCount', 'blockedTrackersCount',
+            'vaultSalt', 'vaultVerifier', 'vaultVerifierIv',
+            'updatedAt'
+          ]);
+        allow delete: if isVerifiedOwner(userId) && isValidId(prefId);
+      }
+
+      match /bookmarks/{bookmarkId} {
+        allow get: if isOwner(userId) && isValidId(bookmarkId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(bookmarkId) &&
+          isValidBookmark(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(bookmarkId) &&
+          isValidBookmark(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'url', 'folder', 'isFavorite', 'updatedAt']);
+        allow delete: if isVerifiedOwner(userId) && isValidId(bookmarkId);
+      }
+
+      match /shortcuts/{shortcutId} {
+        allow get: if isOwner(userId) && isValidId(shortcutId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(shortcutId) &&
+          isValidShortcut(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(shortcutId) &&
+          isValidShortcut(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'url', 'accent', 'sortOrder', 'updatedAt']);
+        allow delete: if isVerifiedOwner(userId) && isValidId(shortcutId);
+      }
+
+      match /readingList/{articleId} {
+        allow get: if isOwner(userId) && isValidId(articleId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(articleId) &&
+          isValidReadingArticle(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(articleId) &&
+          isValidReadingArticle(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'excerpt', 'content', 'readMinutes', 'isRead', 'updatedAt']);
+        allow delete: if isVerifiedOwner(userId) && isValidId(articleId);
+      }
+
+      match /rssFeeds/{feedId} {
+        allow get: if isOwner(userId) && isValidId(feedId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(feedId) &&
+          isValidRssFeed(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(feedId) &&
+          isValidRssFeed(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'url', 'category', 'updatedAt']);
+        allow delete: if isVerifiedOwner(userId) && isValidId(feedId);
+      }
+
+      match /downloads/{downloadId} {
+        allow get: if isOwner(userId) && isValidId(downloadId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(downloadId) &&
+          isValidDownloadItem(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(downloadId) &&
+          isValidDownloadItem(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['fileName', 'sizeBytes', 'status', 'updatedAt']);
+        allow delete: if isVerifiedOwner(userId) && isValidId(downloadId);
+      }
+
+      match /vault/{credentialId} {
+        allow get: if isOwner(userId) && isValidId(credentialId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(credentialId) &&
+          isValidVaultCredential(incoming(), userId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time;
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(credentialId) &&
+          isValidVaultCredential(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['siteName', 'domain', 'username', 'encryptedPassword', 'iv', 'notes', 'updatedAt']);
+        allow delete: if isVerifiedOwner(userId) && isValidId(credentialId);
+      }
+
+      match /history/{entryId} {
+        allow get: if isOwner(userId) && isValidId(entryId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(entryId) &&
+          isValidHistoryEntry(incoming(), userId) &&
+          incoming().visitedAt == request.time;
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(entryId) &&
+          isValidHistoryEntry(incoming(), userId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().visitedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'url', 'visitedAt']);
+        allow delete: if isVerifiedOwner(userId) && isValidId(entryId);
+      }
+    }
+  }
+}

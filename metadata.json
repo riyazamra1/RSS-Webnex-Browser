@@ -1,0 +1,6 @@
+{
+  "name": "RSS WEBNEX Browser",
+  "description": "Fast, minimalist Android & PC web browser with live RSS feeds, ad blocking, VPN routing diagnostics, JavaScript toggle, Ruffle Flash Player, Image Viewer, history clear controls, desktop install, offline reading list, and encrypted password vault.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
